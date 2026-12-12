@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Gaya DFIS: tipografi sistem, angka mono tabular */
+  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Token semantik: berubah otomatis antara mode terang & gelap */
+@theme inline {
+  --color-app: var(--sb-app);
+  --color-surface: var(--sb-surface);
+  --color-brand: var(--sb-brand);
+  --color-brand-hover: var(--sb-brand-hover);
+  --color-brand-fg: var(--sb-brand-fg);
+  --color-brand-line: var(--sb-brand-line);
+}
+
+:root {
+  color-scheme: light dark;
+  /* Mode terang */
+  --sb-app: #eef2f6;
+  --sb-surface: #ffffff;
+  --sb-brand: #0e7490; /* cyan-700 */
+  --sb-brand-hover: #155e75; /* cyan-800 */
+  --sb-brand-fg: #0e7490;
+  --sb-brand-line: #0e7490;
+  --sb-scroll-track: #e2e8f0;
+  --sb-scroll-thumb: #94a3b8;
+
+  font-family: var(--font-sans);
+  background-color: var(--sb-app);
+  color: #0f172a;
+  accent-color: #0891b2;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--sb-scroll-thumb) var(--sb-scroll-track);
+}
+
+/* Mode gelap — palet "mission control" DFIS (juga dipakai mode layar penuh) */
+.dark {
+  --sb-app: #050a14;
+  --sb-surface: #0b1322;
+  --sb-brand: rgb(6 182 212 / 0.2);
+  --sb-brand-hover: rgb(6 182 212 / 0.32);
+  --sb-brand-fg: #67e8f9; /* cyan-300 */
+  --sb-brand-line: rgb(34 211 238 / 0.45);
+  --sb-scroll-track: #0b1322;
+  --sb-scroll-thumb: #334155;
+  color: #f1f5f9;
+  accent-color: #22d3ee;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--sb-app);
+}
+
+/* Latar taktis halus: kisi koordinat + cahaya cyan (mode gelap) */
+.dark body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgb(8 145 178 / 0.12), transparent 70%),
+    linear-gradient(rgb(148 163 184 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+}
+
+/* Tombol utama di mode gelap: kaca cyan bergaris tipis seperti DFIS */
+.dark .bg-brand {
+  color: #cffafe;
+  box-shadow: inset 0 0 0 1px var(--sb-brand-line);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  summary,
+  .leaflet-interactive {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline-color: #22d3ee;
+  }
+
+  option {
+    background-color: var(--sb-surface);
+  }
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(2 6 23 / 0.75);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Visually hidden utility keeping focusable items reachable */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Leaflet map z-index containment inside panels */
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
+
+.dark .leaflet-container {
+  background: #050a14;
+}
+
+/* Basemap gelap gaya DFIS: tile OSM dibalik warnanya, marker tetap asli */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(185deg) brightness(0.82) contrast(0.92) saturate(0.35);
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: rgb(2 6 23 / 0.95);
+  color: #e2e8f0;
+  border: 1px solid rgb(51 65 85 / 0.8);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.5);
+}
+
+.dark .leaflet-bar a,
+.dark .leaflet-control-layers {
+  background: rgb(2 6 23 / 0.9);
+  color: #cbd5e1;
+  border-color: rgb(51 65 85 / 0.8);
+}
+
+.dark .leaflet-bar a:hover {
+  background: #1e293b;
+  color: #fff;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgb(2 6 23 / 0.7) !important;
+  color: #64748b;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #67e8f9;
+}
+
+.dark .leaflet-tooltip {
+  background: rgb(2 6 23 / 0.95);
+  color: #e2e8f0;
+  border-color: rgb(51 65 85 / 0.8);
+}
+
+/* Legacy WebKit scrollbar fallback */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--sb-scroll-thumb);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--sb-scroll-track);
+  }
+}
+
+/* Status marker pulse for bahaya stations */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.status-pulse-bahaya {
+  animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes pump-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pump-fan-spinning {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pump-spin 0.85s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pulse-bahaya {
+    animation: none;
+  }
+  .pump-fan-spinning {
+    animation-duration: 3s;
+  }
+}
+
+/* Print styles for /pimpinan daily report */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
+
+/* Panel melayang: pegangan seret yang aksesibel */
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drag-handle.dragging {
+  cursor: grabbing;
+}
