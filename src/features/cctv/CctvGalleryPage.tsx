@@ -323,7 +323,7 @@ export function CctvGalleryPage() {
                       className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center bg-slate-900 text-slate-400">
+                    <div className="flex h-full w-full flex-col items-center justify-center bg-slate-900 text-slate-200">
                       <CameraOff className="h-7 w-7" aria-hidden="true" />
                       <span className="mt-1.5 text-xs font-medium">
                         Titik ini belum dilengkapi CCTV
@@ -471,7 +471,7 @@ export function CctvGalleryPage() {
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <span className="px-1 text-xs tabular-nums text-slate-400">
+                    <span className="px-1 text-xs tabular-nums text-slate-200">
                       {selectedCameraIdx + 1} / {activeCameraItems.length}
                     </span>
                     <button
@@ -553,28 +553,28 @@ export function CctvGalleryPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 px-4 py-3 text-xs">
               <div className="flex flex-wrap items-center gap-4">
                 <div>
-                  <span className="text-slate-400">Tinggi Muka Air:</span>{' '}
+                  <span className="text-slate-300">Tinggi Muka Air:</span>{' '}
                   <strong className="text-sm tabular-nums text-white">
                     {selectedItem.latest?.waterLevelCm !== null &&
                     selectedItem.latest?.waterLevelCm !== undefined
                       ? `${selectedItem.latest.waterLevelCm} cm`
                       : '--'}
                   </strong>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-slate-300">
                     (Siaga {selectedItem.station.ambangSiagaCm} / Bahaya{' '}
                     {selectedItem.station.ambangBahayaCm} cm)
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400">Hujan 1 Jam:</span>{' '}
+                  <span className="text-slate-300">Hujan 1 Jam:</span>{' '}
                   <strong className="tabular-nums text-white">
                     {formatNumberId(selectedItem.rain1h, 1)} mm
                   </strong>
                 </div>
                 {selectedItem.stationPumps.map((p) => (
                   <div key={p.id}>
-                    <span className="text-slate-400">{p.nama}:</span>{' '}
-                    <strong className="uppercase text-sky-300">{p.status}</strong>
+                    <span className="text-slate-300">{p.nama}:</span>{' '}
+                    <strong className="uppercase text-sky-200">{p.status}</strong>
                   </div>
                 ))}
               </div>
@@ -618,7 +618,7 @@ export function CctvGalleryPage() {
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs tabular-nums text-slate-300">
+              <span className="font-mono text-xs tabular-nums text-slate-100">
                 {formatJakartaTime(simTimeMs)} WIB
               </span>
               <button

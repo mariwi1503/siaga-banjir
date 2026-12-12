@@ -11,6 +11,8 @@ import { buildInitialCitizenReports } from '../data/seed/reports';
 import { SEED_STATIONS } from '../data/seed/stations';
 import { buildInitialForecasts } from '../data/seed/weather';
 import { clearAllPhotos } from '../lib/photoDb';
+import { stopAlertSound } from '../lib/alertSound';
+import { getBahayaSignature } from '../lib/status';
 import { toJakartaIso } from '../lib/time';
 import { stepSimulation } from '../sim/engine';
 import { generateDeterministicHistory, INITIAL_SIM_TIME_MS } from '../sim/historySeed';
@@ -93,12 +95,15 @@ export interface AppState extends PersistedSlice {
   toasts: ToastItem[];
   demoPanelOpen: boolean;
   controlRoomFullscreen: boolean;
+  dismissedBahayaSig: string | null;
 
   setActiveRole: (role: Role) => void;
   setSelectedOfficerId: (id: string) => void;
   setSelectedStationId: (id: string) => void;
   setTheme: (theme: ThemePreference) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  stopAllAlarms: () => void;
+  clearDismissedBahayaSig: () => void;
   setDemoPanelOpen: (open: boolean) => void;
   setControlRoomFullscreen: (fs: boolean) => void;
   setSimSpeed: (speed: 0 | 1 | 5 | 20) => void;
@@ -323,6 +328,7 @@ export const useAppStore = create<AppState>()(
       toasts: [],
       demoPanelOpen: false,
       controlRoomFullscreen: false,
+      dismissedBahayaSig: null,
 
       setActiveRole: (role) => set({ activeRole: role }),
       setSelectedOfficerId: (id) => set({ selectedOfficerId: id }),
@@ -334,6 +340,20 @@ export const useAppStore = create<AppState>()(
       },
 
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
+
+      stopAllAlarms: () => {
+        stopAlertSound();
+        const s = get();
+        const sig = getBahayaSignature(
+          s.stations,
+          s.readingsByStation,
+          s.simTimeMs,
+          s.forecasts,
+        );
+        set({ dismissedBahayaSig: sig || null });
+      },
+
+      clearDismissedBahayaSig: () => set({ dismissedBahayaSig: null }),
 
       setDemoPanelOpen: (open) => set({ demoPanelOpen: open }),
       setControlRoomFullscreen: (fs) => set({ controlRoomFullscreen: fs }),
@@ -1041,11 +1061,13 @@ export const useAppStore = create<AppState>()(
         set((s) => ({ scriptedDemo: { ...s.scriptedDemo, ...patch } })),
 
       resetDemoData: async () => {
+        stopAlertSound();
         await clearAllPhotos();
         const fresh = createInitialPersistedSlice();
         applyThemeToDocument(fresh.theme);
         set({
           ...fresh,
+          dismissedBahayaSig: null,
           toasts: [
             {
               id: `toast-reset-${Date.now()}`,

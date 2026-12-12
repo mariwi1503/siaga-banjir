@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Menu, Monitor, Moon, Sun, UserRound, Volume2, VolumeX, Waves, X } from 'lucide-react';
+import { BellOff, Menu, Monitor, Moon, Sun, UserRound, Volume2, VolumeX, Waves, X } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { SimulationBanner } from '../components/SimulationBanner';
 import { ToastStack } from '../components/ToastStack';
 import { DemoControlPanel } from '../features/demo-control/DemoControlPanel';
 import { ScriptedDemoOverlay } from '../features/demo-control/ScriptedDemoOverlay';
-import { stopAlertSound, unlockAlertAudio } from '../lib/alertSound';
+import { stopAlertSound, unlockAlertAudio, useActiveAlarm } from '../lib/alertSound';
+import { getBahayaSignature } from '../lib/status';
 import { formatJakartaDateTime } from '../lib/time';
 import { useSimulationRunner } from '../sim/useSimulationRunner';
 import type { Role, ThemePreference } from '../store/types';
@@ -62,10 +63,30 @@ export function Layout() {
   const soundEnabled = useAppStore((s) => s.soundEnabled);
   const setSoundEnabled = useAppStore((s) => s.setSoundEnabled);
   const alerts = useAppStore((s) => s.alerts);
+  const stations = useAppStore((s) => s.stations);
+  const readingsByStation = useAppStore((s) => s.readingsByStation);
+  const forecasts = useAppStore((s) => s.forecasts);
+  const activeAlarm = useActiveAlarm();
+  const dismissedBahayaSig = useAppStore((s) => s.dismissedBahayaSig);
+  const stopAllAlarms = useAppStore((s) => s.stopAllAlarms);
+  const clearDismissedBahayaSig = useAppStore((s) => s.clearDismissedBahayaSig);
   const citizenReports = useAppStore((s) => s.citizenReports);
 
   const activeAlertsCount = alerts.filter((a) => a.status !== 'selesai').length;
   const newReportsCount = citizenReports.filter((r) => r.status === 'baru').length;
+  const bahayaSig = getBahayaSignature(stations, readingsByStation, simTimeMs, forecasts);
+  const hasUnacknowledgedBahaya =
+    bahayaSig !== '' && bahayaSig !== dismissedBahayaSig;
+  const isEmergency =
+    hasUnacknowledgedBahaya || activeAlarm?.level === 'bahaya';
+  const showStopAlarmButton = Boolean(activeAlarm || hasUnacknowledgedBahaya);
+  const stopAlarmLevel = activeAlarm?.level ?? 'bahaya';
+
+  useEffect(() => {
+    if (bahayaSig === '' && dismissedBahayaSig !== null) {
+      clearDismissedBahayaSig();
+    }
+  }, [bahayaSig, dismissedBahayaSig, clearDismissedBahayaSig]);
   const visibleNavItems = NAV_ITEMS.filter((item) => item.roles.includes(activeRole));
 
   const handleRoleChange = (nextRole: Role) => {
@@ -128,7 +149,7 @@ export function Layout() {
                 </span>
                 <SimulationBanner compact />
               </div>
-              <p className="hidden text-[10px] text-slate-400 sm:block">
+              <p className="hidden text-[10px] text-slate-200 sm:block">
                 Pemantauan &amp; Peringatan Dini • Dinas PUPR – BPBD
               </p>
             </div>
@@ -144,8 +165,8 @@ export function Layout() {
               }`}
               aria-hidden="true"
             />
-            <span className="hidden text-[11px] text-slate-400 md:inline">Waktu simulasi</span>
-            <span className="font-mono text-[11px] text-slate-200 tabular-nums">
+            <span className="hidden text-[11px] text-slate-200 md:inline">Waktu simulasi</span>
+            <span className="font-mono text-[11px] text-white tabular-nums">
               {formatJakartaDateTime(simTimeMs)}
             </span>
             <span
@@ -158,6 +179,25 @@ export function Layout() {
               {simSpeed === 0 ? 'JEDA' : `${simSpeed}×`}
             </span>
           </div>
+
+          {/* Stop active alarm / emergency red effect button (visible across all pages) */}
+          {showStopAlarmButton && (
+            <button
+              type="button"
+              onClick={stopAllAlarms}
+              title="Hentikan suara alarm dan efek merah darurat"
+              className={`inline-flex animate-pulse items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold text-white shadow-lg ${
+                stopAlarmLevel === 'bahaya'
+                  ? 'border-rose-400 bg-rose-600 hover:bg-rose-700'
+                  : stopAlarmLevel === 'siaga'
+                    ? 'border-amber-400 bg-amber-600 hover:bg-amber-700'
+                    : 'border-sky-400 bg-sky-600 hover:bg-sky-700'
+              }`}
+            >
+              <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Hentikan Alarm</span>
+            </button>
+          )}
 
           {/* Sound mute/unmute toggle */}
           <button
@@ -175,8 +215,8 @@ export function Layout() {
             }
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs transition ${
               soundEnabled
-                ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
-                : 'border-slate-700/80 bg-slate-900/80 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25'
+                : 'border-slate-700/80 bg-slate-900/80 text-slate-200 hover:bg-slate-800 hover:text-white'
             }`}
           >
             {soundEnabled ? (
@@ -194,7 +234,7 @@ export function Layout() {
             type="button"
             onClick={cycleTheme}
             title={`Tema tampilan: ${themeLabel} (klik untuk ganti)`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2 py-1.5 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2 py-1.5 text-xs text-slate-100 hover:bg-slate-800 hover:text-white"
           >
             {theme === 'dark' ? (
               <Moon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -209,12 +249,12 @@ export function Layout() {
           {/* Role selector */}
           <label className="flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2 py-1 text-xs">
             <UserRound className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
-            <span className="hidden text-slate-400 sm:inline">Peran:</span>
+            <span className="hidden text-slate-200 sm:inline">Peran:</span>
             <select
               aria-label="Pilih peran pengguna"
               value={activeRole}
               onChange={(e) => handleRoleChange(e.target.value as Role)}
-              className="cursor-pointer bg-transparent text-xs font-medium text-slate-200 focus:outline-none"
+              className="cursor-pointer bg-transparent text-xs font-medium text-white focus:outline-none"
             >
               {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
                 <option key={r} value={r} className="bg-slate-900 text-slate-100">
@@ -246,17 +286,17 @@ export function Layout() {
             />
             <nav
               aria-label="Navigasi seluler"
-              className="relative z-10 w-64 space-y-1 border-r border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-950/95 dark:backdrop-blur-md"
+              className="relative z-10 w-64 space-y-1 border-r border-sky-900/60 bg-gradient-to-b from-[#0d2442] to-[#091a30] p-3 shadow-2xl dark:border-slate-800 dark:from-slate-950/95 dark:to-slate-950/95 dark:backdrop-blur-md"
             >
-              <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-800">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="mb-3 flex items-center justify-between border-b border-sky-800/60 pb-2 dark:border-slate-800">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-200 dark:text-slate-300">
                   {ROLE_LABEL[activeRole]}
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Tutup menu"
-                  className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                  className="rounded-md p-1 text-sky-100 hover:bg-sky-800/50 hover:text-white dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -270,8 +310,8 @@ export function Layout() {
                   className={({ isActive }) =>
                     `flex items-center justify-between rounded-lg border px-3 py-2 text-sm font-medium ${
                       isActive
-                        ? 'border-cyan-600/30 bg-cyan-50 text-cyan-800 dark:border-cyan-400/40 dark:bg-cyan-500/20 dark:text-cyan-200'
-                        : 'border-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
+                        ? 'border-cyan-400/55 bg-cyan-400/25 text-white dark:border-cyan-400/45 dark:bg-cyan-500/20 dark:text-cyan-100'
+                        : 'border-transparent text-sky-50 hover:bg-sky-800/55 hover:text-white dark:text-slate-100 dark:hover:bg-slate-800/80 dark:hover:text-white'
                     }`
                   }
                 >
@@ -294,6 +334,12 @@ export function Layout() {
       <ToastStack />
       <DemoControlPanel />
       <ScriptedDemoOverlay />
+      {isEmergency && (
+        <div
+          aria-hidden="true"
+          className="no-print emergency-screen-pulse pointer-events-none fixed inset-0 z-45"
+        />
+      )}
     </div>
   );
 }

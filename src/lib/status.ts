@@ -110,3 +110,29 @@ export function sumRainfallMinutes(
   }
   return Number(sum.toFixed(1));
 }
+
+/**
+ * Mengembalikan tanda pengenal unik (urutan ID stasiun) bagi stasiun yang
+ * sedang berstatus 'bahaya', atau string kosong jika tidak ada.
+ */
+export function getBahayaSignature(
+  stations: Station[],
+  readingsByStation: Record<string, Reading[]>,
+  simNowMs: number,
+  forecasts: KecamatanForecast[],
+): string {
+  const ids: string[] = [];
+  for (const st of stations) {
+    if (
+      computeStationStatus(
+        st,
+        readingsByStation[st.id] ?? [],
+        simNowMs,
+        forecasts,
+      ) === 'bahaya'
+    ) {
+      ids.push(st.id);
+    }
+  }
+  return ids.sort().join(',');
+}

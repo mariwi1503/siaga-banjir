@@ -50,8 +50,29 @@
   --sb-brand-line: rgb(34 211 238 / 0.45);
   --sb-scroll-track: #0b1322;
   --sb-scroll-thumb: #334155;
-  color: #f1f5f9;
+  color: #f8fafc;
   accent-color: #22d3ee;
+}
+
+/* Naikkan keterbacaan/kecerahan teks sekunder pada halaman & komponen berlatar gelap */
+.dark .text-slate-500,
+.dark .dark\:text-slate-500 {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-400,
+.dark .dark\:text-slate-400 {
+  color: #e2e8f0;
+}
+
+.dark .text-slate-300,
+.dark .dark\:text-slate-300 {
+  color: #f8fafc;
+}
+
+/* Pertahankan teks gelap di dalam popup peta Leaflet yang berlatar putih */
+.dark .leaflet-popup-content .text-slate-500 {
+  color: #475569;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -240,6 +261,28 @@ dialog::backdrop {
   animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
+@keyframes emergency-screen-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    box-shadow: inset 0 0 55px 8px rgb(220 38 38 / 0.32);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: inset 0 0 115px 28px rgb(239 68 68 / 0.6);
+  }
+}
+
+.emergency-screen-pulse {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    rgb(220 38 38 / 0.22) 100%
+  );
+  border: 2px solid rgb(239 68 68 / 0.55);
+  animation: emergency-screen-pulse 1.45s ease-in-out infinite;
+}
+
 @keyframes pump-spin {
   from {
     transform: rotate(0deg);
@@ -258,6 +301,11 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .status-pulse-bahaya {
     animation: none;
+  }
+  .emergency-screen-pulse {
+    animation: none;
+    opacity: 0.7;
+    box-shadow: inset 0 0 70px 14px rgb(220 38 38 / 0.35);
   }
   .pump-fan-spinning {
     animation-duration: 3s;

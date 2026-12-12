@@ -99,8 +99,8 @@ export function DesktopSidebar({
         className={({ isActive }) =>
           `group/item relative flex h-9 items-center rounded-lg border px-3 text-[13px] font-medium transition-colors ${
             isActive
-              ? 'border-cyan-600/30 bg-cyan-50 text-cyan-800 dark:border-cyan-400/40 dark:bg-cyan-500/20 dark:text-cyan-200'
-              : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
+              ? 'border-cyan-400/55 bg-cyan-400/25 text-white dark:border-cyan-400/45 dark:bg-cyan-500/20 dark:text-cyan-100'
+              : 'border-transparent text-sky-50 hover:bg-sky-800/55 hover:text-white dark:text-slate-100 dark:hover:bg-slate-800/80 dark:hover:text-white'
           }`
         }
       >
@@ -110,7 +110,7 @@ export function DesktopSidebar({
               <NavIcon iconName={item.iconName} />
               {!expanded && badgeCount > 0 && (
                 <span
-                  className={`absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[9px] font-bold tabular-nums ring-2 ring-white dark:ring-slate-950 ${badgeBg}`}
+                  className={`absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[9px] font-bold tabular-nums ring-2 ring-[#0c223e] dark:ring-slate-950 ${badgeBg}`}
                 >
                   {badgeCount}
                 </span>
@@ -128,7 +128,7 @@ export function DesktopSidebar({
             {expanded && badgeCount > 0 && (
               <span
                 className={`ml-2 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
-                  isActive ? 'bg-cyan-600/20 text-cyan-800 dark:bg-cyan-400/20 dark:text-cyan-100' : badgeBg
+                  isActive ? 'bg-cyan-400/20 text-cyan-100 dark:bg-cyan-400/20 dark:text-cyan-100' : badgeBg
                 }`}
               >
                 {badgeCount}
@@ -153,7 +153,7 @@ export function DesktopSidebar({
   return (
     <div className="no-print relative hidden shrink-0 lg:flex">
       <aside
-        className={`flex flex-col border-r border-slate-200 bg-white transition-[width] duration-200 ease-out dark:border-slate-800 dark:bg-slate-950/80 dark:backdrop-blur-md ${
+        className={`flex flex-col border-r border-sky-900/60 bg-gradient-to-b from-[#0d2442] to-[#091a30] transition-[width] duration-200 ease-out dark:border-slate-800 dark:from-slate-950/80 dark:to-slate-950/80 dark:backdrop-blur-md ${
           expanded ? 'w-[236px]' : 'w-[68px]'
         }`}
       >
@@ -163,7 +163,7 @@ export function DesktopSidebar({
             <div className="space-y-1">
               <div className="flex h-6 items-center px-3">
                 <p
-                  className={`truncate text-[10px] font-semibold uppercase tracking-wider text-slate-400 transition-opacity dark:text-slate-500 duration-150 ${
+                  className={`truncate text-[10px] font-semibold uppercase tracking-wider text-sky-200 transition-opacity dark:text-slate-300 duration-150 ${
                     expanded ? 'opacity-100' : 'opacity-0'
                   }`}
                 >
@@ -175,9 +175,9 @@ export function DesktopSidebar({
 
             {/* Utility / Analytics / Settings group */}
             {utilityItems.length > 0 && (
-              <div className="space-y-1 border-t border-slate-200/80 pt-3 dark:border-slate-800">
+              <div className="space-y-1 border-t border-sky-800/60 pt-3 dark:border-slate-800">
                 {expanded && (
-                  <p className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <p className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-200 dark:text-slate-300">
                     Analisis &amp; Sistem
                   </p>
                 )}
@@ -187,12 +187,12 @@ export function DesktopSidebar({
           </nav>
 
           {/* Active Role Footer Pill */}
-          <div className="border-t border-slate-200/80 pt-2.5 dark:border-slate-800">
+          <div className="border-t border-sky-800/60 pt-2.5 dark:border-slate-800">
             <div
               title={!expanded ? `Peran aktif: ${ROLE_LABEL[activeRole]}` : undefined}
-              className="flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-800 dark:bg-slate-900/70"
+              className="flex h-10 items-center rounded-lg border border-sky-800/60 bg-sky-950/50 px-3 text-xs dark:border-slate-800 dark:bg-slate-900/70"
             >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-cyan-600/40 bg-cyan-50 text-[10px] font-bold text-cyan-800 dark:border-cyan-400/40 dark:bg-cyan-500/20 dark:text-cyan-200">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-cyan-400/40 bg-cyan-500/20 text-[10px] font-bold text-cyan-100">
                 {ROLE_LABEL[activeRole].slice(0, 1)}
               </span>
               <div
@@ -200,10 +200,10 @@ export function DesktopSidebar({
                   expanded ? 'opacity-100' : 'pointer-events-none w-0 overflow-hidden opacity-0'
                 }`}
               >
-                <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-sky-200 dark:text-slate-300">
                   Peran Aktif
                 </p>
-                <p className="truncate font-bold text-slate-800 dark:text-slate-100">
+                <p className="truncate font-bold text-white">
                   {ROLE_LABEL[activeRole]}
                 </p>
               </div>
@@ -241,7 +241,7 @@ export function DesktopSidebar({
                 ? 'Ringkaskan ke ikon saja (Ctrl+B)'
                 : 'Tampilkan label menu (Ctrl+B)'
             }
-            className="flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 shadow-sm transition hover:scale-105 hover:border-cyan-600 hover:text-cyan-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:border-cyan-400/60 dark:hover:bg-slate-900 dark:hover:text-cyan-300"
+            className="flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-sky-700 bg-[#0d2442] text-white shadow-sm transition hover:scale-105 hover:border-cyan-400 hover:bg-sky-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-cyan-400/60 dark:hover:bg-slate-900 dark:hover:text-cyan-200"
           >
             {expanded ? (
               <ChevronsLeft className="h-3.5 w-3.5" aria-hidden="true" />

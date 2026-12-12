@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { RotateCcw, Save, Volume2, VolumeX } from 'lucide-react';
+import { BellOff, RotateCcw, Save, Volume2, VolumeX } from 'lucide-react';
 import { ROLE_LABEL } from '../../app/navigation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { playAlertSound, stopAlertSound, type SoundLevel } from '../../lib/alertSound';
+import {
+  playAlertSound,
+  stopAlertSound,
+  type SoundLevel,
+  useActiveAlarm,
+} from '../../lib/alertSound';
 import type { NotificationTemplates, ThemePreference } from '../../store/types';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -13,6 +18,8 @@ export function SettingsPage() {
   const stepIntervalMs = useAppStore((s) => s.stepIntervalMs);
   const theme = useAppStore((s) => s.theme);
   const soundEnabled = useAppStore((s) => s.soundEnabled);
+  const stopAllAlarms = useAppStore((s) => s.stopAllAlarms);
+  const activeAlarm = useActiveAlarm();
 
   const updateStationThresholds = useAppStore((s) => s.updateStationThresholds);
   const updateNotificationTemplates = useAppStore((s) => s.updateNotificationTemplates);
@@ -128,36 +135,48 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold dark:text-white">
-              Notifikasi Suara Peringatan
+              Notifikasi Suara &amp; Alarm Peringatan
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Memutar nada peringatan berbeda saat muncul status Waspada, Siaga, Bahaya, atau sensor Offline.
+              Level Waspada, Siaga, dan Bahaya berbunyi berulang (alarm maks. 30 detik). Menekan Hentikan Alarm mematikan suara sekaligus efek layar merah darurat.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (soundEnabled) stopAlertSound();
-              setSoundEnabled(!soundEnabled);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold ${
-              soundEnabled
-                ? 'border-brand-line bg-brand text-white'
-                : 'border-slate-300 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'
-            }`}
-          >
-            {soundEnabled ? (
-              <>
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-                <span>Suara Aktif</span>
-              </>
-            ) : (
-              <>
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-                <span>Suara Dibisukan</span>
-              </>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeAlarm && (
+              <button
+                type="button"
+                onClick={stopAllAlarms}
+                className="inline-flex animate-pulse items-center gap-1.5 rounded-lg border border-rose-400 bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700"
+              >
+                <BellOff className="h-4 w-4" aria-hidden="true" />
+                <span>Hentikan Alarm ({activeAlarm.level.toUpperCase()})</span>
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (soundEnabled) stopAlertSound();
+                setSoundEnabled(!soundEnabled);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold ${
+                soundEnabled
+                  ? 'border-brand-line bg-brand text-white'
+                  : 'border-slate-300 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'
+              }`}
+            >
+              {soundEnabled ? (
+                <>
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Suara Aktif</span>
+                </>
+              ) : (
+                <>
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                  <span>Suara Dibisukan</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">

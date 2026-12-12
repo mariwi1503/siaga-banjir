@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, X } from 'lucide-react';
-import { playAlertSound, type SoundLevel } from '../lib/alertSound';
+import { Bell, BellOff, Volume2, X } from 'lucide-react';
+import {
+  playAlertSound,
+  stopAlertSound,
+  type SoundLevel,
+  useActiveAlarm,
+} from '../lib/alertSound';
+import { getBahayaSignature } from '../lib/status';
 import { useAppStore } from '../store/useAppStore';
 
 const SOUND_PRIORITY: Partial<Record<SoundLevel | 'info', number>> = {
@@ -10,12 +16,59 @@ const SOUND_PRIORITY: Partial<Record<SoundLevel | 'info', number>> = {
   offline: 1,
 };
 
+const ALARM_TITLE: Record<SoundLevel, string> = {
+  bahaya: 'Alarm Darurat (Bahaya)',
+  siaga: 'Alarm Siaga',
+  waspada: 'Alarm Waspada',
+  offline: 'Peringatan Sensor Offline',
+  normal: 'Kondisi Normal',
+};
+
+function formatRemainingSec(sec: number): string {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
 export function ToastStack() {
   const toasts = useAppStore((s) => s.toasts);
   const soundEnabled = useAppStore((s) => s.soundEnabled);
+  const stations = useAppStore((s) => s.stations);
+  const readingsByStation = useAppStore((s) => s.readingsByStation);
+  const simTimeMs = useAppStore((s) => s.simTimeMs);
+  const forecasts = useAppStore((s) => s.forecasts);
+  const dismissedBahayaSig = useAppStore((s) => s.dismissedBahayaSig);
+  const stopAllAlarms = useAppStore((s) => s.stopAllAlarms);
   const dismissToast = useAppStore((s) => s.dismissToast);
   const [paused, setPaused] = useState(false);
   const seenToastIdsRef = useRef<Set<string> | null>(null);
+  const activeAlarm = useActiveAlarm();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const bahayaSig = getBahayaSignature(
+    stations,
+    readingsByStation,
+    simTimeMs,
+    forecasts,
+  );
+  const hasUnacknowledgedBahaya =
+    bahayaSig !== '' && bahayaSig !== dismissedBahayaSig;
+  const showAlarmBanner = Boolean(activeAlarm || hasUnacknowledgedBahaya);
+  const bannerLevel: SoundLevel = activeAlarm?.level ?? 'bahaya';
+
+  useEffect(() => {
+    if (!soundEnabled && activeAlarm) {
+      stopAlertSound();
+    }
+  }, [soundEnabled, activeAlarm]);
+
+  useEffect(() => {
+    if (!activeAlarm) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeAlarm]);
 
   useEffect(() => {
     if (seenToastIdsRef.current === null) {
@@ -66,6 +119,42 @@ export function ToastStack() {
       onBlur={() => setPaused(false)}
       className="no-print pointer-events-none fixed right-4 top-16 z-40 flex w-[min(92vw,360px)] flex-col gap-2"
     >
+      {showAlarmBanner && (
+        <div
+          role="alert"
+          className={`pointer-events-auto flex items-center justify-between gap-2.5 rounded-xl border p-3 text-white shadow-2xl backdrop-blur-md ${
+            bannerLevel === 'bahaya'
+              ? 'border-rose-400 bg-rose-950/95'
+              : bannerLevel === 'siaga'
+                ? 'border-amber-400 bg-amber-950/95'
+                : 'border-sky-400 bg-sky-950/95'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 animate-pulse items-center justify-center rounded-lg bg-white/15">
+              <Volume2 className="h-4 w-4 text-white" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold">
+                {ALARM_TITLE[bannerLevel]}
+              </p>
+              <p className="text-[11px] text-white/85 tabular-nums">
+                {activeAlarm
+                  ? `Berbunyi otomatis maks. ${formatRemainingSec((activeAlarm.expiresAtMs - nowMs) / 1000)}`
+                  : 'Efek darurat layar merah aktif'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={stopAllAlarms}
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/30 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 shadow hover:bg-slate-100"
+          >
+            <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Hentikan Alarm</span>
+          </button>
+        </div>
+      )}
       {toasts.map((t) => {
         const borderCls =
           t.level === 'bahaya'
