@@ -1,12 +1,13 @@
 import { Viewer } from '@photo-sphere-viewer/core';
 import { MarkersPlugin } from '@photo-sphere-viewer/markers-plugin';
-import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, Camera, Compass, Droplets, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Camera, Compass, Droplets, Loader2, X } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ROLE_DEFAULT_ROUTE } from '../../app/navigation';
 import { CctvFeed } from '../../components/CctvFeed';
 import { DepokMap } from '../../components/DepokMap';
 import { StatusBadge } from '../../components/StatusBadge';
+import { preloadAllPanoramas, preloadPanorama } from '../../lib/panoramaPreload';
 import {
   computeStationStatus,
   getLatestValidReading,
@@ -28,18 +29,25 @@ export function VirtualTourPage() {
   const gates = useAppStore((s) => s.gates);
   const activeRole = useAppStore((s) => s.activeRole);
 
-  const panoStations = stations.filter((s) => Boolean(s.panoramaUrl));
+  const panoStations = useMemo(
+    () => stations.filter((s) => Boolean(s.panoramaUrl)),
+    [stations],
+  );
   const currentStation =
     panoStations.find((s) => s.id === stationId) ?? panoStations[0];
 
   const [floodView, setFloodView] = useState(false);
   const [cctvOpen, setCctvOpen] = useState(false);
+  const [isLoadingPano, setIsLoadingPano] = useState(true);
+  const [loadProgress, setLoadProgress] = useState<number | null>(null);
   const cctvDialogRef = useRef<HTMLDialogElement>(null);
   const cctvTitleId = useId();
 
   const viewerContainerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const markersRef = useRef<MarkersPlugin | null>(null);
+  const loadedPanoKeyRef = useRef<string | null>(null);
+  const pendingUrlRef = useRef<string | undefined>(undefined);
 
   const stReadings = readingsByStation[currentStation.id] ?? [];
   const status = computeStationStatus(
@@ -54,29 +62,78 @@ export function VirtualTourPage() {
   const nearbyPump = pumps.find((p) => p.stationId === currentStation.id);
   const nearbyGate = gates.find((g) => g.stationId === currentStation.id);
 
-  // Initialize Photo Sphere Viewer when station changes
+  // Initialize Photo Sphere Viewer once and reuse WebGL context on station switch
   useEffect(() => {
     const container = viewerContainerRef.current;
-    if (!container || !currentStation.panoramaUrl) return;
+    const targetUrl = currentStation.panoramaUrl;
+    if (!container || !targetUrl) return;
 
-    const viewer = new Viewer({
-      container,
-      panorama: currentStation.panoramaUrl,
-      caption: `${currentStation.id} — ${currentStation.nama} (Data simulasi)`,
-      navbar: ['zoom', 'move', 'caption', 'fullscreen'],
-      plugins: [[MarkersPlugin, {}]],
-    });
+    const caption = `${currentStation.id} — ${currentStation.nama} (Data simulasi)`;
+    const otherUrls = panoStations
+      .filter((s) => s.id !== currentStation.id)
+      .map((s) => s.panoramaUrl);
 
-    const markers = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
-    viewerRef.current = viewer;
-    markersRef.current = markers;
+    pendingUrlRef.current = targetUrl;
 
+    if (!viewerRef.current) {
+      setIsLoadingPano(true);
+      setLoadProgress(null);
+
+      const viewer = new Viewer({
+        container,
+        panorama: targetUrl,
+        caption,
+        loadingImg: undefined,
+        navbar: ['zoom', 'move', 'caption', 'fullscreen'],
+        plugins: [[MarkersPlugin, {}]],
+      });
+
+      viewer.addEventListener('load-progress', (ev) => {
+        setLoadProgress(Math.round(ev.progress));
+      });
+
+      viewer.addEventListener('ready', () => {
+        setIsLoadingPano(false);
+        setLoadProgress(null);
+        preloadAllPanoramas(otherUrls);
+      });
+
+      const markers = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
+      viewerRef.current = viewer;
+      markersRef.current = markers;
+      loadedPanoKeyRef.current = `${currentStation.id}:${targetUrl}`;
+      return;
+    }
+
+    const nextKey = `${currentStation.id}:${targetUrl}`;
+    if (loadedPanoKeyRef.current === nextKey) return;
+    loadedPanoKeyRef.current = nextKey;
+
+    setIsLoadingPano(true);
+    setLoadProgress(null);
+    void viewerRef.current
+      .setPanorama(targetUrl, {
+        caption,
+        transition: true,
+        showLoader: false,
+      })
+      .finally(() => {
+        if (pendingUrlRef.current === targetUrl) {
+          setIsLoadingPano(false);
+          setLoadProgress(null);
+          preloadAllPanoramas(otherUrls);
+        }
+      });
+  }, [currentStation.id, currentStation.nama, currentStation.panoramaUrl, panoStations]);
+
+  useEffect(() => {
     return () => {
       markersRef.current = null;
+      loadedPanoKeyRef.current = null;
+      viewerRef.current?.destroy();
       viewerRef.current = null;
-      viewer.destroy();
     };
-  }, [currentStation.id, currentStation.nama, currentStation.panoramaUrl]);
+  }, []);
 
   // Sync live hotspots inside 360° panorama whenever level, status, or flood toggle updates
   useEffect(() => {
@@ -204,6 +261,8 @@ export function VirtualTourPage() {
             key={st.id}
             type="button"
             onClick={() => navigate(`/tur/${st.id}`)}
+            onMouseEnter={() => preloadPanorama(st.panoramaUrl)}
+            onFocus={() => preloadPanorama(st.panoramaUrl)}
             className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
               st.id === currentStation.id
                 ? 'border-brand-line bg-brand text-white'
@@ -219,6 +278,15 @@ export function VirtualTourPage() {
         {/* Panorama Viewer */}
         <section className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-sm lg:col-span-8 dark:border-slate-800">
           <div ref={viewerContainerRef} className="h-[460px] w-full" />
+
+          {isLoadingPano && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/75 text-white backdrop-blur-xs">
+              <Loader2 className="h-7 w-7 animate-spin text-cyan-300" aria-hidden="true" />
+              <p className="mt-2 text-xs font-semibold">
+                Memuat panorama 360°{loadProgress !== null ? ` (${loadProgress}%)` : '...'}
+              </p>
+            </div>
+          )}
 
           {/* Translucent flood water comparison overlay */}
           {floodView && (

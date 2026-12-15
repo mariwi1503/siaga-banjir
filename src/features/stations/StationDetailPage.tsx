@@ -17,6 +17,7 @@ import { CctvFeed } from '../../components/CctvFeed';
 import { StatusBadge } from '../../components/StatusBadge';
 import { type ChartRange, WaterLevelChart } from '../../components/WaterLevelChart';
 import { computeStationStatus, getLatestValidReading } from '../../lib/status';
+import { preloadPanorama } from '../../lib/panoramaPreload';
 import {
   formatJakartaDate,
   formatJakartaDateTime,
@@ -585,6 +586,8 @@ export function StationDetailPage() {
           <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
             <Link
               to={station.panoramaUrl ? `/tur/${station.id}` : '/tur'}
+              onMouseEnter={() => preloadPanorama(station.panoramaUrl)}
+              onFocus={() => preloadPanorama(station.panoramaUrl)}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-xs font-bold text-white transition hover:bg-brand-hover"
             >
               <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />

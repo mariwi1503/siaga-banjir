@@ -22,6 +22,7 @@ import {
   sumRainfallMinutes,
 } from '../../lib/status';
 import { formatJakartaTime, formatNumberId } from '../../lib/time';
+import { preloadPanorama } from '../../lib/panoramaPreload';
 import type { Status } from '../../store/types';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -584,6 +585,8 @@ export function CctvGalleryPage() {
                   <Link
                     to={`/tur/${selectedItem.station.id}`}
                     onClick={() => setModalStationId(null)}
+                    onMouseEnter={() => preloadPanorama(selectedItem.station.panoramaUrl)}
+                    onFocus={() => preloadPanorama(selectedItem.station.panoramaUrl)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-semibold text-slate-100 hover:bg-slate-800"
                   >
                     <Compass className="h-3.5 w-3.5" aria-hidden="true" />

@@ -22,6 +22,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { WaterLevelChart } from '../../components/WaterLevelChart';
 import { KECAMATAN_LIST } from '../../data/seed/stations';
 import { WEATHER_LABEL } from '../../data/seed/weather';
+import { preloadPanorama } from '../../lib/panoramaPreload';
 import {
   computeStationStatus,
   computeWaterTrend,
@@ -524,6 +525,8 @@ export function CommandCenterPage() {
                   ? `/tur/${selectedStation.id}`
                   : '/tur'
               }
+              onMouseEnter={() => preloadPanorama(selectedStation.panoramaUrl)}
+              onFocus={() => preloadPanorama(selectedStation.panoramaUrl)}
               className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             >
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
